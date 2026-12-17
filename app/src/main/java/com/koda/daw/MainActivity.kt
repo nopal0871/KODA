@@ -58,13 +58,14 @@ private fun KodaApp() {
                     onBarsChange = { bars = (bars + it).coerceIn(1, 99) }
                 )
                 ModeTabs(selected = selected, onSelect = { selected = it })
-                when (selected) {
-                    "Playlist" -> PlaylistView(bars)
-                    "Piano Roll" -> PianoRollView()
-                    "Mixer" -> MixerView()
-                    else -> BrowserView()
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (selected) {
+                        "Playlist" -> PlaylistView(bars)
+                        "Piano Roll" -> PianoRollView()
+                        "Mixer" -> MixerView()
+                        else -> BrowserView()
+                    }
                 }
-                Spacer(Modifier.weight(1f))
                 BottomBar(selected = selected, onSelect = { selected = it })
             }
         }
@@ -152,7 +153,7 @@ private fun ModeTabs(selected: String, onSelect: (String) -> Unit) {
 
 @Composable
 private fun PlaylistView(bars: Int) {
-    Column(Modifier.fillMaxWidth().weight(1f)) {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(horizontal = 18.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("ARRANGEMENT", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
             Spacer(Modifier.weight(1f))
@@ -205,7 +206,7 @@ private fun PlaylistView(bars: Int) {
 
 @Composable
 private fun PianoRollView() {
-    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text("PIANO ROLL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -226,7 +227,7 @@ private fun PianoRollView() {
 
 @Composable
 private fun MixerView() {
-    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("MIXER", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
