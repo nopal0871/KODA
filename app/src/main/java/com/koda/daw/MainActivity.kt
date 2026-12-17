@@ -199,7 +199,7 @@ private fun TransportDock(
     ) {
         DockButton("☷", "MIX") { onControl() }
         Spacer(Modifier.width(5.dp))
-        DockButton("⚙", "SET") { onControl() }
+        DockButton("⋮", "SET") { onControl() }
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onRecord() }.padding(horizontal = 7.dp)) {
             Box(Modifier.size(9.dp).background(if (recording) Color.Red else White, CircleShape))
