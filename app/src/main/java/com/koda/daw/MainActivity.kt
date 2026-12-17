@@ -248,7 +248,7 @@ private fun MixerView() {
 
 @Composable
 private fun BrowserView() {
-    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("BROWSER", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(12.dp))
         listOf("Projects", "Samples", "Instruments", "Presets", "Exports").forEach {
