@@ -3,35 +3,276 @@ package com.koda.daw
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Bg = Color(0xFF101114)
+private val Panel = Color(0xFF191B20)
+private val Panel2 = Color(0xFF22252B)
+private val Line = Color(0xFF30343C)
+private val Muted = Color(0xFF9298A5)
+private val Accent = Color(0xFFB7F36B)
+private val Cyan = Color(0xFF65D6D0)
+private val Purple = Color(0xFFB59BFF)
+private val Orange = Color(0xFFFFB86B)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val nativeStatus = NativeEngine.status()
-        setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text("KODA", style = MaterialTheme.typography.headlineLarge)
-                        Text("Native Android Digital Audio Workstation")
-                        Text(nativeStatus, modifier = Modifier.padding(top = 24.dp))
-                        Text("Foundation v0.1.0", modifier = Modifier.padding(top = 8.dp))
+        setContent { KodaApp() }
+    }
+}
+
+@Composable
+private fun KodaApp() {
+    var playing by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf("Playlist") }
+    var bpm by remember { mutableIntStateOf(120) }
+    var bars by remember { mutableIntStateOf(4) }
+
+    MaterialTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = Bg) {
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                TopBar()
+                TransportBar(
+                    playing = playing,
+                    onPlay = { playing = !playing },
+                    bpm = bpm,
+                    onBpmChange = { bpm = (bpm + it).coerceIn(40, 240) },
+                    bars = bars,
+                    onBarsChange = { bars = (bars + it).coerceIn(1, 99) }
+                )
+                ModeTabs(selected = selected, onSelect = { selected = it })
+                when (selected) {
+                    "Playlist" -> PlaylistView(bars)
+                    "Piano Roll" -> PianoRollView()
+                    "Mixer" -> MixerView()
+                    else -> BrowserView()
+                }
+                Spacer(Modifier.weight(1f))
+                BottomBar(selected = selected, onSelect = { selected = it })
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopBar() {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("KODA", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+        Spacer(Modifier.width(10.dp))
+        Text("STUDIO", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Spacer(Modifier.weight(1f))
+        Text("Untitled Project", color = Muted, fontSize = 12.sp)
+        Spacer(Modifier.width(12.dp))
+        Text("•••", color = Color.White, fontSize = 20.sp)
+    }
+}
+
+@Composable
+private fun TransportBar(
+    playing: Boolean,
+    onPlay: () -> Unit,
+    bpm: Int,
+    onBpmChange: (Int) -> Unit,
+    bars: Int,
+    onBarsChange: (Int) -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Panel, RoundedCornerShape(16.dp)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            Modifier.size(42.dp).background(Accent, RoundedCornerShape(13.dp)).clickable { onPlay() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(if (playing) "Ⅱ" else "▶", color = Bg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        Column {
+            Text(if (playing) "PLAYING" else "STOPPED", color = if (playing) Accent else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text("00:00:00", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("BPM", color = Muted, fontSize = 9.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("−", color = Muted, modifier = Modifier.clickable { onBpmChange(-1) }.padding(horizontal = 4.dp))
+                Text("$bpm", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("+", color = Accent, modifier = Modifier.clickable { onBpmChange(1) }.padding(horizontal = 4.dp))
+            }
+        }
+        Box(Modifier.width(1.dp).height(30.dp).background(Line))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("BARS", color = Muted, fontSize = 9.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("−", color = Muted, modifier = Modifier.clickable { onBarsChange(-1) }.padding(horizontal = 3.dp))
+                Text("$bars", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("+", color = Accent, modifier = Modifier.clickable { onBarsChange(1) }.padding(horizontal = 3.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeTabs(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        listOf("Playlist", "Piano Roll", "Mixer", "Browser").forEach { item ->
+            val active = selected == item
+            Box(
+                Modifier.background(if (active) Accent else Panel, RoundedCornerShape(10.dp))
+                    .clickable { onSelect(item) }.padding(horizontal = 14.dp, vertical = 9.dp)
+            ) {
+                Text(item, color = if (active) Bg else Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaylistView(bars: Int) {
+    Column(Modifier.fillMaxWidth().weight(1f)) {
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("ARRANGEMENT", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Spacer(Modifier.weight(1f))
+            Text("＋ TRACK", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)) {
+            Spacer(Modifier.width(82.dp))
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+                (1..bars.coerceAtMost(8)).forEach { Text(it.toString().padStart(2, '0'), color = Muted, fontSize = 10.sp) }
+            }
+        }
+        val tracks = listOf(
+            Triple("DRUMS", Accent, listOf(0, 1, 2, 3)),
+            Triple("BASS", Cyan, listOf(0, 2)),
+            Triple("KEYS", Purple, listOf(1, 2, 3)),
+            Triple("AUDIO 01", Orange, listOf(0, 1))
+        )
+        tracks.forEachIndexed { index, track ->
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).height(62.dp)
+                    .background(Panel, RoundedCornerShape(10.dp)).padding(7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.width(68.dp)) {
+                    Text(track.first, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(if (index == 3) "Audio" else "Instrument", color = Muted, fontSize = 8.sp)
+                }
+                Row(
+                    Modifier.weight(1f).fillMaxHeight().background(Bg, RoundedCornerShape(6.dp)).padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    (0 until bars.coerceAtMost(8)).forEach { beat ->
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .background(if (beat in track.third) track.second.copy(alpha = 0.82f) else Panel2.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+                        )
                     }
                 }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(Panel, RoundedCornerShape(12.dp)).padding(14.dp)) {
+            Column {
+                Text("QUICK TIP", color = Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("Your arrangement starts here. Add tracks and build your song section by section.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PianoRollView() {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 16.dp)) {
+        Text("PIANO ROLL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            repeat(12) { row ->
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Box(Modifier.width(28.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Text(listOf("C", "B", "A", "G", "F", "E", "D", "C", "B", "A", "G", "F")[row], color = Muted, fontSize = 9.sp)
+                    }
+                    repeat(8) { col ->
+                        val note = (row == 2 && col in 0..1) || (row == 5 && col in 2..4) || (row == 8 && col in 5..6)
+                        Box(Modifier.weight(1f).fillMaxHeight().background(if (note) Purple else Bg, RoundedCornerShape(3.dp)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MixerView() {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
+        Text("MIXER", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("MASTER", "DRUMS", "BASS", "KEYS").forEachIndexed { i, name ->
+                Column(Modifier.weight(1f).fillMaxHeight().background(Panel, RoundedCornerShape(10.dp)).padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(name, color = if (i == 0) Accent else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    Box(Modifier.width(12.dp).fillMaxHeight(0.65f).background(Line, RoundedCornerShape(6.dp)), contentAlignment = Alignment.BottomCenter) {
+                        Box(Modifier.fillMaxWidth().fillMaxHeight(if (i == 0) 0.82f else 0.58f).background(if (i == 0) Accent else Cyan, RoundedCornerShape(6.dp)))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("0.0 dB", color = Color.White, fontSize = 9.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserView() {
+    Column(Modifier.fillMaxWidth().weight(1f).padding(16.dp)) {
+        Text("BROWSER", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(12.dp))
+        listOf("Projects", "Samples", "Instruments", "Presets", "Exports").forEach {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Panel, RoundedCornerShape(10.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("▸", color = Accent, fontSize = 16.sp)
+                Spacer(Modifier.width(12.dp))
+                Text(it, color = Color.White, fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                Text("›", color = Muted, fontSize = 18.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().background(Panel).border(1.dp, Line).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        listOf("Playlist", "Piano Roll", "Mixer", "Browser").forEach { item ->
+            Column(Modifier.clickable { onSelect(item) }.padding(horizontal = 8.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.width(22.dp).height(3.dp).background(if (selected == item) Accent else Color.Transparent, RoundedCornerShape(2.dp)))
+                Spacer(Modifier.height(5.dp))
+                Text(item, color = if (selected == item) Accent else Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
