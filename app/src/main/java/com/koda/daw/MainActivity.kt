@@ -44,6 +44,8 @@ private fun KodaApp() {
     var selected by remember { mutableStateOf("Playlist") }
     var bpm by remember { mutableIntStateOf(120) }
     var bars by remember { mutableIntStateOf(4) }
+    var selectedInstrument by remember { mutableStateOf("Drums") }
+    var enabledInstruments by remember { mutableStateOf(setOf("Drums", "Bass", "Keys", "Lead")) }
 
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = Bg) {
@@ -61,7 +63,8 @@ private fun KodaApp() {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (selected) {
                         "Playlist" -> PlaylistView(bars)
-                        "Piano Roll" -> PianoRollView()
+                        "Piano Roll" -> PianoRollView(selectedInstrument)
+                        "Rack" -> InstrumentRackView(selectedInstrument, enabledInstruments, onSelect = { selectedInstrument = it }, onToggle = { name -> enabledInstruments = if (name in enabledInstruments) enabledInstruments - name else enabledInstruments + name })
                         "Mixer" -> MixerView()
                         else -> BrowserView()
                     }
@@ -139,7 +142,7 @@ private fun ModeTabs(selected: String, onSelect: (String) -> Unit) {
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        listOf("Playlist", "Piano Roll", "Mixer", "Browser").forEach { item ->
+        listOf("Playlist", "Piano Roll", "Rack", "Mixer", "Browser").forEach { item ->
             val active = selected == item
             Box(
                 Modifier.background(if (active) Accent else Panel, RoundedCornerShape(10.dp))
@@ -205,9 +208,13 @@ private fun PlaylistView(bars: Int) {
 }
 
 @Composable
-private fun PianoRollView() {
+private fun PianoRollView(instrumentName: String) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Text("PIANO ROLL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("PIANO ROLL", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.weight(1f))
+            Text(instrumentName.uppercase(), color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth().weight(1f).background(Panel, RoundedCornerShape(12.dp)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(12) { row ->
@@ -222,6 +229,57 @@ private fun PianoRollView() {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun InstrumentRackView(
+    selectedInstrument: String,
+    enabledInstruments: Set<String>,
+    onSelect: (String) -> Unit,
+    onToggle: (String) -> Unit
+) {
+    val instruments = listOf(
+        Triple("Drums", "Drum Sampler", Accent),
+        Triple("Bass", "Bass Synth", Cyan),
+        Triple("Keys", "Poly Synth", Purple),
+        Triple("Lead", "Mono Synth", Orange),
+        Triple("Pad", "Atmospheric Synth", Color(0xFF83A7FF))
+    )
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("INSTRUMENT RACK", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.weight(1f))
+            Text("＋ ADD", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("PATTERN 01  ·  ALL CHANNELS SHARE THIS PATTERN", color = Muted, fontSize = 9.sp)
+        Spacer(Modifier.height(14.dp))
+        instruments.forEach { (name, type, tint) ->
+            val active = name == selectedInstrument
+            val enabled = name in enabledInstruments
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                    .background(if (active) Panel2 else Panel, RoundedCornerShape(12.dp))
+                    .border(if (active) 1.dp else 0.dp, if (active) tint else Color.Transparent, RoundedCornerShape(12.dp))
+                    .clickable { onSelect(name) }.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(38.dp).background(tint.copy(alpha = 0.16f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                    Text(name.take(1).uppercase(), color = tint, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(type, color = Muted, fontSize = 10.sp)
+                }
+                Text(if (enabled) "ON" else "OFF", color = if (enabled) Accent else Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { onToggle(name) }.padding(8.dp))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("Select a channel, then open Piano Roll to edit its notes inside the shared pattern.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
     }
 }
 
@@ -269,7 +327,7 @@ private fun BottomBar(selected: String, onSelect: (String) -> Unit) {
         Modifier.fillMaxWidth().background(Panel).border(1.dp, Line).padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        listOf("Playlist", "Piano Roll", "Mixer", "Browser").forEach { item ->
+        listOf("Playlist", "Piano Roll", "Rack", "Mixer", "Browser").forEach { item ->
             Column(Modifier.clickable { onSelect(item) }.padding(horizontal = 8.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.width(22.dp).height(3.dp).background(if (selected == item) Accent else Color.Transparent, RoundedCornerShape(2.dp)))
                 Spacer(Modifier.height(5.dp))
