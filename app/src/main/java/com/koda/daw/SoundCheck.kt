@@ -1,6 +1,7 @@
 package com.koda.daw
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +35,8 @@ private val Muted = Color(0xFF929292)
 @Composable
 fun SoundCheck(modifier: Modifier = Modifier) {
     var message by remember { mutableStateOf("Membuka audio...") }
+    var demoPlaying by remember { mutableStateOf(false) }
+    var tempo by remember { mutableStateOf(120) }
 
     LaunchedEffect(Unit) {
         message = if (NativeEngine.start()) "Audio siap. Tahan tuts untuk bunyi." else "Gagal membuka audio."
@@ -67,6 +71,41 @@ fun SoundCheck(modifier: Modifier = Modifier) {
                     Text(noteName(note), color = Color.Black, fontSize = 9.sp)
                 }
             }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (demoPlaying) "STOP DEMO" else "PLAY DEMO",
+                color = Color.Black,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .background(Accent, RoundedCornerShape(4.dp))
+                    .clickable {
+                        if (demoPlaying) {
+                            NativeEngine.transportStop()
+                            demoPlaying = false
+                        } else if (NativeEngine.start()) {
+                            PatternPlayer.load(DemoPattern.pattern)
+                            NativeEngine.setTempo(tempo.toDouble())
+                            NativeEngine.transportPlay()
+                            demoPlaying = true
+                        } else {
+                            message = "Gagal membuka audio."
+                        }
+                    }
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+            )
+            Spacer(Modifier.weight(1f))
+            Text("-", color = KeyColor, fontSize = 20.sp, modifier = Modifier.clickable {
+                tempo = (tempo - 5).coerceAtLeast(40)
+                NativeEngine.setTempo(tempo.toDouble())
+            }.padding(horizontal = 14.dp))
+            Text("$tempo BPM", color = KeyColor, fontSize = 12.sp)
+            Text("+", color = KeyColor, fontSize = 20.sp, modifier = Modifier.clickable {
+                tempo = (tempo + 5).coerceAtMost(240)
+                NativeEngine.setTempo(tempo.toDouble())
+            }.padding(horizontal = 14.dp))
         }
     }
 }

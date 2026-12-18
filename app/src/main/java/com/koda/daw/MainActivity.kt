@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         NativeEngine.allNotesOff()
+        NativeEngine.transportStop()
         NativeEngine.stop()
     }
 }
