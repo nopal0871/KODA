@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.koda.daw.project.ProjectEditor
 
 private val CanvasBlack = Color(0xFF101010)
 private val Bar = Color(0xFF202020)
@@ -42,14 +43,16 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         NativeEngine.allNotesOff()
-        NativeEngine.transportStop()
+        ProjectPlayback.stop()
         NativeEngine.stop()
     }
 }
 
 @Composable
 private fun KodaApp() {
-    var playing by remember { mutableStateOf(false) }
+    var project by remember { mutableStateOf(ProjectEditor.newProject()) }
+    var selectedPatternId by remember { mutableStateOf<String?>(null) }
+    val playing = ProjectPlayback.playing
     var recording by remember { mutableStateOf(false) }
     var bpm by remember { mutableIntStateOf(140) }
     var showAdd by remember { mutableStateOf(false) }
@@ -57,6 +60,13 @@ private fun KodaApp() {
     var showControl by remember { mutableStateOf(false) }
     var activeTool by remember { mutableStateOf("Playlist") }
     var addedItems by remember { mutableStateOf(emptyList<String>()) }
+    val pianoPattern = if (activeTool == "Piano Roll") project.patterns.firstOrNull { it.id == selectedPatternId } else null
+
+    fun setBpm(value: Int) {
+        bpm = value
+        project = project.copy(tempo = value.toDouble())
+        NativeEngine.setTempo(value.toDouble())
+    }
 
     MaterialTheme {
         Surface(Modifier.fillMaxSize(), color = CanvasBlack) {
@@ -65,12 +75,27 @@ private fun KodaApp() {
                     TimelineRuler()
                     TrackHeader()
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        if (addedItems.isNotEmpty()) {
+                        if (pianoPattern != null) {
+                            PianoRoll(
+                                pattern = pianoPattern,
+                                onToggle = { pitch, step ->
+                                    project = ProjectEditor.toggleNote(project, pianoPattern.id, pitch, step)
+                                    ProjectPlayback.update(project)
+                                }
+                            )
+                        } else if (addedItems.isNotEmpty()) {
                             Column(Modifier.fillMaxWidth().padding(start = 54.dp, top = 16.dp, end = 12.dp)) {
                                 addedItems.forEachIndexed { index, item ->
                                     Row(
                                         Modifier.fillMaxWidth().padding(bottom = 5.dp).height(52.dp)
-                                            .background(Bar, RoundedCornerShape(2.dp)),
+                                            .background(Bar, RoundedCornerShape(2.dp))
+                                            .clickable {
+                                                val pattern = project.patterns.firstOrNull { it.name == item }
+                                                if (pattern != null) {
+                                                    selectedPatternId = pattern.id
+                                                    activeTool = "Piano Roll"
+                                                }
+                                            },
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(item.uppercase(), color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
@@ -117,10 +142,10 @@ private fun KodaApp() {
                         playing = playing,
                         recording = recording,
                         bpm = bpm,
-                        onPlay = { playing = !playing },
+                        onPlay = { if (playing) ProjectPlayback.stop() else ProjectPlayback.play(project) },
                         onRecord = { recording = !recording },
-                        onBpmDown = { bpm = (bpm - 1).coerceAtLeast(40) },
-                        onBpmUp = { bpm = (bpm + 1).coerceAtMost(300) },
+                        onBpmDown = { setBpm((bpm - 1).coerceAtLeast(40)) },
+                        onBpmUp = { setBpm((bpm + 1).coerceAtMost(300)) },
                         onControl = { showControl = !showControl },
                         onClose = { showTools = false; showControl = false }
                     )
@@ -130,7 +155,15 @@ private fun KodaApp() {
                     AddMenu(
                         onDismiss = { showAdd = false },
                         onAdd = { item ->
-                            addedItems = addedItems + item
+                            if (item == "Pattern") {
+                                val (updated, id) = ProjectEditor.addPattern(project)
+                                project = updated
+                                selectedPatternId = id
+                                ProjectPlayback.update(project)
+                                addedItems = addedItems + updated.patterns.first { it.id == id }.name
+                            } else {
+                                addedItems = addedItems + item
+                            }
                             showAdd = false
                         }
                     )
@@ -144,6 +177,7 @@ private fun KodaApp() {
                         Spacer(Modifier.height(10.dp))
                         Text("Tempo: $bpm BPM", color = White, fontSize = 13.sp)
                         Text("Workspace: $activeTool", color = Dim, fontSize = 11.sp)
+                        ProjectPlayback.warning?.let { Text(it, color = Lime, fontSize = 11.sp) }
                         Spacer(Modifier.height(14.dp))
                         SoundCheck()
                     }
