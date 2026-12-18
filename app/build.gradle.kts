@@ -19,6 +19,17 @@ android {
             }
         }
     }
+    // A fixed debug key so every CI build has the same signature and installs as
+    // an update over the previous one. This key is public (it is in the repo):
+    // never use it for a release build.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("koda-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     buildFeatures {
         compose = true
         prefab = true
