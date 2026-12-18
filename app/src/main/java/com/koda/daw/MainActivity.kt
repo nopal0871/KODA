@@ -38,6 +38,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { KodaApp() }
     }
+
+    override fun onStop() {
+        super.onStop()
+        NativeEngine.allNotesOff()
+        NativeEngine.stop()
+    }
 }
 
 @Composable
@@ -137,6 +143,8 @@ private fun KodaApp() {
                         Spacer(Modifier.height(10.dp))
                         Text("Tempo: $bpm BPM", color = White, fontSize = 13.sp)
                         Text("Workspace: $activeTool", color = Dim, fontSize = 11.sp)
+                        Spacer(Modifier.height(14.dp))
+                        SoundCheck()
                     }
                 }
             }

@@ -41,6 +41,13 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon :core:timeline:test :core:project:test :core:midi:test :storage:test :importer:midi:test
 
+      - name: Native engine tests
+        run: |
+          g++ -std=c++20 -O1 -Wall -Wextra -Iapp/src/main/cpp/engine \
+            app/src/main/cpp/engine/synth_engine.cpp \
+            app/src/native-test/synth_engine_test.cpp -o "$RUNNER_TEMP/synth_test"
+          "$RUNNER_TEMP/synth_test"
+
       - name: Build Debug APK
         run: gradle --no-daemon :app:assembleDebug
 
