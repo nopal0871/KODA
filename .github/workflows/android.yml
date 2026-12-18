@@ -39,7 +39,7 @@ jobs:
           gradle-version: "8.13"
 
       - name: Run unit tests
-        run: gradle --no-daemon :core:timeline:test :core:project:test :core:midi:test :storage:test
+        run: gradle --no-daemon :core:timeline:test :core:project:test :core:midi:test :storage:test :importer:midi:test
 
       - name: Build Debug APK
         run: gradle --no-daemon :app:assembleDebug
