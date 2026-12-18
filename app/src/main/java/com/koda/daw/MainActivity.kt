@@ -74,7 +74,7 @@ private fun KodaApp() {
                             }
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                                RoundAction("+", Modifier.padding(top = 22.dp).size(58.dp)) { showAdd = true }
+                                RoundAction("plus", Modifier.padding(top = 22.dp).size(58.dp)) { showAdd = true }
                             }
                         }
                         Box(
