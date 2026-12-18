@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,7 +68,7 @@ private fun KodaApp() {
                                     ) {
                                         Text(item.uppercase(), color = Lime, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp))
                                         Spacer(Modifier.weight(1f))
-                                        Text("⋯", color = Dim, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 12.dp))
+                                        StudioIcon("more", Modifier.padding(horizontal = 12.dp).size(20.dp), Dim)
                                     }
                                 }
                             }
@@ -81,7 +84,7 @@ private fun KodaApp() {
                                 .clickable { showTools = !showTools },
                             contentAlignment = Alignment.CenterStart
                         ) {
-                            Text(if (showTools) "›" else "‹", color = Dim, fontSize = 30.sp, modifier = Modifier.padding(start = 11.dp))
+                            StudioIcon(if (showTools) "chevronRight" else "chevronLeft", Modifier.padding(start = 11.dp).size(18.dp), Dim)
                         }
                         if (showTools) {
                             Column(
@@ -145,7 +148,7 @@ private fun KodaApp() {
 private fun TimelineRuler() {
     Row(Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF171717))) {
         Box(Modifier.width(48.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-            RoundAction("▶", Modifier.size(34.dp)) { }
+            RoundAction("play", Modifier.size(34.dp)) { }
         }
         Row(
             Modifier.weight(1f).fillMaxHeight().horizontalScroll(rememberScrollState()),
@@ -171,7 +174,7 @@ private fun TimelineRuler() {
 private fun TrackHeader() {
     Row(Modifier.fillMaxWidth().height(54.dp).background(Color(0xFF181818))) {
         Box(Modifier.width(48.dp).fillMaxHeight().background(Lime), contentAlignment = Alignment.Center) {
-            Text("▥", color = Color(0xFF171717), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            StudioIcon("track", Modifier.size(22.dp), Color(0xFF171717))
         }
         Row(Modifier.weight(1f).fillMaxHeight()) {
             repeat(24) {
@@ -197,29 +200,29 @@ private fun TransportDock(
         Modifier.fillMaxWidth().height(54.dp).background(Bar).padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        DockButton("☷", "MIX") { onControl() }
+        DockButton("mixer", "MIX") { onControl() }
         Spacer(Modifier.width(5.dp))
-        DockButton("⋮", "SET") { onControl() }
+        DockButton("more", "SET") { onControl() }
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onRecord() }.padding(horizontal = 7.dp)) {
             Box(Modifier.size(9.dp).background(if (recording) Color.Red else White, CircleShape))
             Text("REC", color = White, fontSize = 7.sp)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 7.dp)) {
-            Text("◀|", color = White, fontSize = 17.sp)
+            StudioIcon("previous", Modifier.size(18.dp), White)
             Text("REV", color = White, fontSize = 7.sp)
         }
-        RoundAction(if (playing) "Ⅱ" else "▶", Modifier.size(42.dp), onPlay)
+        RoundAction(if (playing) "pause" else "play", Modifier.size(42.dp), onPlay)
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("‹", color = Dim, modifier = Modifier.clickable { onBpmDown() }.padding(horizontal = 3.dp))
+                StudioIcon("chevronLeft", Modifier.size(12.dp).clickable { onBpmDown() }.padding(horizontal = 2.dp), Dim)
                 Text("$bpm", color = White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text("›", color = Dim, modifier = Modifier.clickable { onBpmUp() }.padding(horizontal = 3.dp))
+                StudioIcon("chevronRight", Modifier.size(12.dp).clickable { onBpmUp() }.padding(horizontal = 2.dp), Dim)
             }
             Text("BPM", color = White, fontSize = 7.sp)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onControl() }.padding(horizontal = 7.dp)) {
-            Text("•••", color = White, fontSize = 16.sp)
+            StudioIcon("more", Modifier.size(18.dp), White)
             Text("CTRL", color = White, fontSize = 7.sp)
         }
         Spacer(Modifier.weight(1f))
@@ -228,25 +231,86 @@ private fun TransportDock(
             Box(Modifier.width(32.dp).height(2.dp).background(Lime))
         }
         Spacer(Modifier.width(10.dp))
-        RoundAction("×", Modifier.size(38.dp), onClose)
+        RoundAction("close", Modifier.size(38.dp), onClose)
     }
 }
 
 @Composable
 private fun DockButton(symbol: String, label: String, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onClick() }.padding(horizontal = 3.dp)) {
-        Text(symbol, color = White, fontSize = 20.sp, textAlign = TextAlign.Center)
+        StudioIcon(symbol, Modifier.size(20.dp), White)
         Text(label, color = Dim, fontSize = 6.sp)
     }
 }
 
 @Composable
-private fun RoundAction(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun RoundAction(icon: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier.background(White, CircleShape).clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = Color(0xFF171717), fontSize = if (label == "+") 36.sp else 19.sp, fontWeight = FontWeight.Light)
+        StudioIcon(icon, Modifier.size(if (icon == "plus") 27.dp else 18.dp), Color(0xFF171717))
+    }
+}
+
+/** Drawn vector-style controls: avoids Android font glyphs and emoji substitution entirely. */
+@Composable
+private fun StudioIcon(name: String, modifier: Modifier = Modifier, tint: Color = White) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val sw = (size.minDimension * 0.10f).coerceAtLeast(1.5f)
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+            drawLine(tint, androidx.compose.ui.geometry.Offset(x1 * w, y1 * h),
+                androidx.compose.ui.geometry.Offset(x2 * w, y2 * h), strokeWidth = sw, cap = StrokeCap.Round)
+        }
+        when (name) {
+            "play" -> {
+                val p = Path().apply {
+                    moveTo(w * 0.30f, h * 0.18f)
+                    lineTo(w * 0.78f, h * 0.50f)
+                    lineTo(w * 0.30f, h * 0.82f)
+                    close()
+                }
+                drawPath(p, tint)
+            }
+            "pause" -> {
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(w * 0.27f, h * 0.18f),
+                    size = androidx.compose.ui.geometry.Size(w * 0.16f, h * 0.64f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(sw, sw))
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(w * 0.57f, h * 0.18f),
+                    size = androidx.compose.ui.geometry.Size(w * 0.16f, h * 0.64f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(sw, sw))
+            }
+            "previous" -> {
+                line(0.28f, 0.18f, 0.28f, 0.82f)
+                val p = Path().apply {
+                    moveTo(w * 0.72f, h * 0.18f); lineTo(w * 0.38f, h * 0.50f)
+                    lineTo(w * 0.72f, h * 0.82f); close()
+                }
+                drawPath(p, tint)
+            }
+            "plus" -> { line(0.50f, 0.18f, 0.50f, 0.82f); line(0.18f, 0.50f, 0.82f, 0.50f) }
+            "close" -> { line(0.24f, 0.24f, 0.76f, 0.76f); line(0.76f, 0.24f, 0.24f, 0.76f) }
+            "chevronLeft" -> { line(0.66f, 0.18f, 0.34f, 0.50f); line(0.34f, 0.50f, 0.66f, 0.82f) }
+            "chevronRight" -> { line(0.34f, 0.18f, 0.66f, 0.50f); line(0.66f, 0.50f, 0.34f, 0.82f) }
+            "more" -> {
+                listOf(0.22f, 0.50f, 0.78f).forEach { x ->
+                    drawCircle(tint, radius = sw * 1.15f, center = androidx.compose.ui.geometry.Offset(w * x, h * 0.5f))
+                }
+            }
+            "mixer" -> {
+                line(0.18f, 0.22f, 0.82f, 0.22f); line(0.18f, 0.50f, 0.82f, 0.50f); line(0.18f, 0.78f, 0.82f, 0.78f)
+                drawCircle(tint, sw * 1.8f, androidx.compose.ui.geometry.Offset(w * 0.40f, h * 0.22f))
+                drawCircle(tint, sw * 1.8f, androidx.compose.ui.geometry.Offset(w * 0.68f, h * 0.50f))
+                drawCircle(tint, sw * 1.8f, androidx.compose.ui.geometry.Offset(w * 0.32f, h * 0.78f))
+            }
+            "track" -> {
+                for (i in 0..3) {
+                    val x = 0.18f + i * 0.21f
+                    drawRect(tint, topLeft = androidx.compose.ui.geometry.Offset(w * x, h * 0.18f),
+                        size = androidx.compose.ui.geometry.Size(w * 0.11f, h * 0.64f))
+                }
+            }
+        }
     }
 }
 
